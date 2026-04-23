@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Authenticator | Authenticity Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0B0F19;
+            --card-bg: rgba(20, 27, 45, 0.7);
+            --primary: #3B82F6;
+            --primary-hover: #2563EB;
+            --accent: #8B5CF6;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --fake-glow: rgba(239, 68, 68, 0.2);
+            --real-glow: rgba(16, 185, 129, 0.2);
+            --fake-color: #EF4444;
+            --real-color: #10B981;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .dashboard {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 550px;
+            width: 100%;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-weight: 300;
+            margin-bottom: 30px;
+        }
+
+        /* Drag and Drop Zone */
+        .upload-zone {
+            border: 2px dashed rgba(148, 163, 184, 0.3);
+            border-radius: 16px;
+            padding: 40px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.05);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        #fileNameDisplay {
+            margin-top: 15px;
+            font-weight: 500;
+            color: var(--primary);
+            display: none;
+        }
+
+        /* Verify Button */
+        button {
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 25px;
+            transition: opacity 0.3s ease, transform 0.1s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:active { transform: translateY(1px); }
+        button:disabled { background: #334155; color: #94A3B8; cursor: not-allowed; box-shadow: none; }
+
+        /* Loader */
+        .loader-container {
+            display: none;
+            margin: 30px 0;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        .loader-text {
+            color: var(--primary);
+            margin-top: 15px;
+            font-weight: 500;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Results Area */
+        #resultBox {
+            margin-top: 35px;
+            display: none;
+            text-align: left;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .result-badge {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .fake { color: var(--fake-color); background: var(--fake-glow); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .real { color: var(--real-color); background: var(--real-glow); border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        .confidence-label { color: var(--text-muted); font-size: 0.85em; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 5px; }
+        .confidence-value { font-size: 1.4em; font-weight: 700; }
+
+        .confidence-bar-bg { background-color: rgba(255, 255, 255, 0.1); border-radius: 999px; height: 8px; width: 100%; overflow: hidden; margin-bottom: 25px; }
+        .confidence-bar-fill { height: 100%; border-radius: 999px; transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1); width: 0%; }
+        .fill-fake { background-color: var(--fake-color); box-shadow: 0 0 10px var(--fake-color); }
+        .fill-real { background-color: var(--real-color); box-shadow: 0 0 10px var(--real-color); }
+
+        .image-preview {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <div class="logo">AI Authenticator</div>
+        <p class="subtitle">Advanced Deepfake Detection Engine</p>
+        
+        <div class="upload-zone" id="dropZone">
+            <div class="upload-icon">⎚</div>
+            <p style="margin: 0; font-weight: 500; font-size: 1.1em;">Drop an image or video here</p>
+            <p style="margin: 8px 0 0 0; font-size: 0.9em; color: var(--text-muted);">or click to browse local files</p>
+            <input type="file" id="mediaUpload" accept="image/*,video/*">
+        </div>
+        <p id="fileNameDisplay"></p>
+        
+        <button id="verifyBtn" onclick="uploadMedia()">Run Analysis</button>
+        
+        <div class="loader-container" id="loadingSpinner">
+            <div class="spinner"></div>
+            <div class="loader-text">Analyzing Media Vectors...</div>
+        </div>
+        
+        <div id="resultBox">
+            <div class="result-header">
+                <div class="result-badge" id="resultText"></div>
+                <div style="text-align: right;">
+                    <span class="confidence-label">Confidence</span>
+                    <span class="confidence-value" id="confidenceText"></span>
+                </div>
+            </div>
+
+            <div class="confidence-bar-bg">
+                <div class="confidence-bar-fill" id="confidenceBar"></div>
+            </div>
+
+            </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('mediaUpload');
+        const dropZone = document.getElementById('dropZone');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const spinner = document.getElementById('loadingSpinner');
+        const resultBox = document.getElementById('resultBox');
+
+        // Handle File Selection
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                fileNameDisplay.innerText = "Target selected: " + this.files[0].name;
+                fileNameDisplay.style.display = "block";
+                resultBox.style.display = "none";
+            }
+        });
+
+        // Drag and Drop Effects
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                fileInput.dispatchEvent(new Event('change')); 
+            }
+        });
+
+        async function uploadMedia() {
+            if (!fileInput.files[0]) return alert("Please select an image or video file first.");
+
+            // UI Loading State
+            verifyBtn.style.display = "none";
+            dropZone.style.display = "none";
+            fileNameDisplay.style.display = "none";
+            spinner.style.display = "block";
+            resultBox.style.display = "none";
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: formData });
+                const data = await response.json();
+
+                if(data.error) {
+                    alert(data.error);
+                    resetUI();
+                    return;
+                }
+
+                displayResults(data);
+
+            } catch (error) {
+                console.error("Prediction Error:", error);
+                alert("Server connection failed. Check console.");
+                resetUI();
+            }
+        }
+
+        function displayResults(data) {
+            spinner.style.display = "none";
+            verifyBtn.innerText = "Scan Another File";
+            verifyBtn.style.display = "block";
+            resultBox.style.display = 'block';
+
+            const resultText = document.getElementById('resultText');
+            const isFake = data.result.toLowerCase() === 'fake';
+            
+            resultText.innerText = data.result;
+            resultText.className = "result-badge " + (isFake ? "fake" : "real");
+            document.getElementById('confidenceText').innerText = data.confidence;
+
+            // Animate Confidence Bar
+            const bar = document.getElementById('confidenceBar');
+            bar.className = "confidence-bar-fill " + (isFake ? "fill-fake" : "fill-real");
+            setTimeout(() => { bar.style.width = data.confidence; }, 100);
+
+            // Dynamically show Image OR Video Player
+            const oldMediaDisplay = document.getElementById('mediaDisplay');
+            if (oldMediaDisplay) oldMediaDisplay.remove(); // Clear old media
+
+            let mediaElement;
+            if (data.media_type === 'video') {
+                mediaElement = document.createElement('video');
+                mediaElement.src = data.media_url;
+                mediaElement.controls = true;
+                mediaElement.autoplay = true;
+                mediaElement.loop = true;
+                mediaElement.muted = true; // Added muted so autoplay works in all browsers
+            } else {
+                mediaElement = document.createElement('img');
+                mediaElement.src = data.media_url;
+            }
+            
+            mediaElement.id = 'mediaDisplay';
+            mediaElement.className = 'image-preview';
+            resultBox.appendChild(mediaElement);
+        }
+
+        function resetUI() {
+            verifyBtn.style.display = "block";
+            dropZone.style.display = "block";
+            fileNameDisplay.style.display = "block";
+            spinner.style.display = "none";
+            verifyBtn.innerText = "Run Analysis";
+            document.getElementById('confidenceBar').style.width = "0%";
+            fileInput.value = "";
+            fileNameDisplay.style.display = "none";
+        }
+
+        // Reset UI when button is clicked again
+        verifyBtn.addEventListener('click', function(e) {
+            if (this.innerText === "Scan Another File") {
+                e.preventDefault();
+                e.stopPropagation();
+                resetUI();
+            }
+        });
+    </script>
+</body>
+</html>

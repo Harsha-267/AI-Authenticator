@@ -1,0 +1,8 @@
+tensorflow
+keras
+opencv-python
+flask
+numpy
+matplotlib
+scikit-learn
+split-folders
